@@ -434,13 +434,19 @@ def cook_and_render_corona_maps(
         src = maps_dir / src_name
         dst = maps_dir / dst_name
         if src.is_file():
-            if dst.is_file():
-                dst.unlink()
-            src.rename(dst)
+            if src_name.lower() == dst_name.lower():
+                # Case-only rename on Windows: hop through temporary filename
+                tmp = maps_dir / (dst_name + ".tmp_ren")
+                src.rename(tmp)
+                tmp.rename(dst)
+            else:
+                if dst.is_file():
+                    dst.unlink()
+                src.rename(dst)
 
-    keep_set = set(keep_map.values())
+    keep_set_low = {v.lower() for v in keep_map.values()}
     for p in maps_dir.glob(f"{asset_name}_*.png"):
-        if p.name not in keep_set:
+        if p.name.lower() not in keep_set_low:
             p.unlink()
 
     return sbsar_path

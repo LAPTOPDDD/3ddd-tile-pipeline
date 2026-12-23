@@ -30,10 +30,11 @@ SKILL.md
 │       │   └── vendor/blend2corona-v2/max_import.py
 │       └── vendor/stream-render/RenderFolder.bat        (шаг render)
 │           └── vendor/stream-render/AutoRender.ms
+├── scripts/upload_3ddd_draft.py     → Kimi WebBridge (черновик на 3ddd.ru/3dmodels/new: Chrome/Яндекс + Firefox)
 └── vendor/full-automat/meta.template.json  (схема work/meta.json)
 ```
 
-Шаг 5 (выгрузка черновика на 3ddd.ru) использует отдельный скилл `kimi-webbridge` — он не входит в этот репозиторий.
+Шаг 5 (выгрузка черновика на 3ddd.ru) использует `scripts/upload_3ddd_draft.py` поверх локального демона `kimi-webbridge` (работает и в Chrome/Яндекс, и в Firefox; останавливается перед кнопкой «Отправить на модерацию»).
 
 ## Состав `vendor/`
 

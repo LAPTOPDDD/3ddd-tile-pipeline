@@ -270,6 +270,22 @@ def write_helper_bats(project_dir: Path, render_max: Path, mxs_render_only: Path
     )
 
 
+def run_with_max_retry(cmd: list, label: str, max_attempts: int = 3):
+    """Runs 3dsmaxbatch or pipeline step; auto-retries transient Max 2024 startup code -1/4294967295."""
+    import time
+    for attempt in range(1, max_attempts + 1):
+        t0 = time.time()
+        res = subprocess.run(cmd)
+        dt = time.time() - t0
+        if res.returncode == 0:
+            return
+        if attempt < max_attempts and res.returncode in (-1, 4294967295) and dt < 20.0:
+            print(f"[TILE-FACTORY] Transient 3dsmax startup failure ({label}, code={res.returncode}, {dt:.1f}s). Retrying {attempt+1}/{max_attempts} in 5s...")
+            time.sleep(5.0)
+            continue
+        raise subprocess.CalledProcessError(res.returncode, cmd)
+
+
 def main():
     ap = argparse.ArgumentParser(description="3DDD Tile Factory (Max 2024 + Corona + PackModel + Card + Renders)")
     ap.add_argument("project_dir", help="Project root folder containing work/tile_config.json and work/meta.json")
@@ -303,6 +319,7 @@ def main():
     do_render = "render" in steps
 
     mxs_path = work_dir / "build_tile_corona.ms"
+    # Default 1600x1600 (3ddd.ru strictly requires minimum 1500x1500 px for preview renders!)
     if do_max or do_render:
         mxs_code = build_maxscript(
             asset_name=asset_name,
@@ -318,8 +335,8 @@ def main():
             fresnel_ior=float(cfg.get("fresnel_ior", 1.52)),
             ao_amount=float(cfg.get("ao_amount", 0.22)),
             colors=cfg["colors"],
-            render_size=int(cfg.get("render_size", 1000)),
-            pass_limit=int(cfg.get("pass_limit", 14)),
+            render_size=max(1500, int(cfg.get("render_size", 1600))),
+            pass_limit=int(cfg.get("pass_limit", 12)),
             do_render=do_render,
         )
         mxs_path.write_text(mxs_code, encoding="utf-8")
@@ -332,9 +349,9 @@ def main():
 
         log_path = work_dir / "max_tile_batch.log"
         print(f"[TILE-FACTORY] Running 3dsmaxbatch (max={do_max}, render={do_render})...")
-        subprocess.run(
+        run_with_max_retry(
             [str(MAX_BATCH), str(mxs_path), "-log", str(log_path)],
-            check=True,
+            label="max_build_render",
         )
 
     # Delegate pack & card directly to your proven D:\3DDD\###FULL-AUTOMAT\pipeline.py!
@@ -351,7 +368,7 @@ def main():
             "--steps", ",".join(fa_steps),
             "--max-file", str(clean_max),
         ]
-        subprocess.run(cmd, check=True)
+        run_with_max_retry(cmd, label="pack_card")
 
     print("[TILE-FACTORY] ALL REQUESTED STEPS COMPLETED.")
 
