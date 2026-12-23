@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.max
+*.zip
+*.sbsar
+*.exr
+*.hdr
+*.png
+*.jpg
+.DS_Store
+Thumbs.db
